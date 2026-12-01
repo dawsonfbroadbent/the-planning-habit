@@ -1,0 +1,42 @@
+{
+  "name": "Alex",
+  "timezone": "America/Denver",
+  "purpose": "Build a design studio that funds a life with real time for my family, my health, and my faith.",
+  "weekStartsOn": "mon",
+  "planningDays": ["mon", "tue", "wed", "thu", "fri", "sat"],
+  "weeklyPlanning": { "day": "sun", "time": "19:00", "minutes": 40, "scheduleWork": false },
+  "dailyPlanning": { "time": "07:00", "minutes": 30 },
+  "capacityHoursPerWeek": 15,
+  "defaultHardStop": "18:00",
+  "maintenanceCapPercent": 20,
+  "blockMarker": "▸",
+  "calendar": { "mode": "ics", "tool": "", "calendarId": "primary", "labels": {} },
+  "tasks": { "mode": "file", "tool": "", "file": "planner/tasks.md" },
+  "openingRitual": "Read the purpose line out loud.",
+  "closingRitual": "",
+  "nonNegotiables": ["Sunday is a day of rest", "Dinner with family by 6:30 pm", "Tuesday date night"],
+  "notTracked": [
+    { "item": "Late client deliverables", "why": "Should always be zero; a number would make 'one' feel acceptable." }
+  ],
+  "reflectionQuestions": [
+    "Did I give my best hours to my most important work yesterday?",
+    "Was I fully present with my family last night?"
+  ],
+  "reminders": [
+    "Every outreach message is a person who might need exactly what you do.",
+    "One decision block, then move on.",
+    "Done beats perfect when the audience is you."
+  ],
+  "indicators": [
+    { "key": "outreach", "name": "Outreach messages", "kind": "count", "defaultGoal": 10, "type": "input", "servesGoal": "G1",
+      "countsWhen": "A personalized message to a named person about a real problem they have. No mass DMs." },
+    { "key": "convos", "name": "Client conversations", "kind": "count", "defaultGoal": 2, "type": "outcome", "servesGoal": "G1",
+      "countsWhen": "A live call or meeting about their project where I asked about budget and timeline." },
+    { "key": "portfolio", "name": "Portfolio pieces shipped", "kind": "count", "defaultGoal": 1, "type": "input", "servesGoal": "G2",
+      "countsWhen": "A finished case study published on the site, not a draft." },
+    { "key": "workout", "name": "Workout", "kind": "habit", "defaultGoal": 4, "type": "input", "servesGoal": "G3",
+      "countsWhen": "30+ minutes of planned training." },
+    { "key": "family", "name": "Device-free family time", "kind": "habit", "defaultGoal": 5, "type": "input", "servesGoal": "G3",
+      "countsWhen": "An hour with family, phone in another room." }
+  ]
+}

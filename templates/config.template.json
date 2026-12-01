@@ -1,0 +1,22 @@
+{
+  "name": "",
+  "timezone": "America/Denver",
+  "purpose": "",
+  "weekStartsOn": "mon",
+  "planningDays": ["mon", "tue", "wed", "thu", "fri", "sat"],
+  "weeklyPlanning": { "day": "sun", "time": "19:00", "minutes": 40, "scheduleWork": false },
+  "dailyPlanning": { "time": "07:00", "minutes": 30 },
+  "capacityHoursPerWeek": 15,
+  "defaultHardStop": "18:00",
+  "maintenanceCapPercent": 20,
+  "blockMarker": "▸",
+  "calendar": { "mode": "ics", "tool": "", "calendarId": "primary", "labels": {} },
+  "tasks": { "mode": "file", "tool": "", "file": "planner/tasks.md" },
+  "openingRitual": "",
+  "closingRitual": "",
+  "nonNegotiables": [],
+  "notTracked": [],
+  "reflectionQuestions": [],
+  "reminders": [],
+  "indicators": []
+}

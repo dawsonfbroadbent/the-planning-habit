@@ -1,0 +1,7 @@
+# Your personal planning data stays on your machine by default.
+# If you keep your fork PRIVATE and want it backed up, delete these two lines.
+/planner/
+/widget/data.js
+
+__pycache__/
+.DS_Store

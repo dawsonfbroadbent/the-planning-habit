@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This week</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #74736e; --line: #e6e4de;
+    --accent: #2f6fed; --good: #1f9d55; --warn: #d97706; --bad: #dc3d3d; --track: #ecebe6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141413; --card: #1e1e1c; --ink: #f2f1ec; --muted: #9b9a94; --line: #2e2e2b;
+            --accent: #6d9bff; --good: #3cc47c; --warn: #f0a33a; --bad: #f06a6a; --track: #2c2c29; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  .card { max-width: 400px; margin: 12px auto; background: var(--card); border: 1px solid var(--line);
+          border-radius: 14px; padding: 16px 16px 12px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  h1 { font-size: 16px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .purpose { color: var(--muted); font-style: italic; font-size: 12.5px; margin: 6px 0 12px; }
+  .ind { padding: 8px 0; border-top: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .name { flex: 1; font-weight: 550; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nums { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .nums small { color: var(--muted); font-weight: 400; }
+  .chip { font-size: 10.5px; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+  .chip.done, .chip.on { color: var(--good); } .chip.behind { color: var(--warn); } .chip.none { color: var(--muted); }
+  .bar { height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; margin-top: 6px; position: relative; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
+  .bar b { position: absolute; top: 0; height: 100%; background: var(--accent); opacity: .4; }
+  .bar u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--muted); opacity: .6; }
+  button.tap { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); background: transparent;
+               color: var(--ink); font-size: 15px; line-height: 1; cursor: pointer; }
+  button.tap:hover { border-color: var(--accent); color: var(--accent); }
+  button.tap.on { background: var(--good); border-color: var(--good); color: #fff; }
+  .today { font-size: 11px; color: var(--accent); min-width: 44px; text-align: right; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+  ul { margin: 0; padding-left: 18px; } li { margin: 2px 0; }
+  .q { font-size: 13px; }
+  .exec { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+  .reminder { margin-top: 12px; padding: 8px 10px; border-radius: 10px; background: var(--track); font-size: 12.5px; min-height: 20px; }
+  footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 11px; color: var(--muted); }
+  footer button { font: inherit; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0; }
+  .stale { color: var(--bad); }
+  .empty { color: var(--muted); }
+  .empty code { background: var(--track); padding: 1px 5px; border-radius: 5px; }
+  #toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--ink); color: var(--card);
+           padding: 6px 12px; border-radius: 8px; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  textarea.copy { position: fixed; left: -9999px; }
+</style>
+</head>
+<body>
+<div class="card" id="app"><p class="empty">Loading…</p></div>
+<div id="toast"></div>
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.PLANNER_DATA;
+  var app = document.getElementById("app");
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function iso(d) { var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day; }
+  function fmtDate(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2])
+    .toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+  function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.style.opacity = 1;
+    setTimeout(function () { t.style.opacity = 0; }, 1600); }
+
+  // ---- tally storage (this browser only; daily planning reads it when you paste it)
+  var PREFIX = "the-planning-habit-tally:";
+  function readTally(date) { try { return JSON.parse(localStorage.getItem(PREFIX + date) || "{}"); } catch (e) { return {}; } }
+  function writeTally(date, t) { try { localStorage.setItem(PREFIX + date, JSON.stringify(t)); } catch (e) {} }
+  function unloggedTaps() {
+    // taps on dates after the last logged day, inside this week
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(PREFIX) !== 0) continue;
+        var date = k.slice(PREFIX.length);
+        if (date < D.weekOf) continue;
+        if (D.loggedThrough && date <= D.loggedThrough) continue;
+        var t = readTally(date);
+        for (var key in t) out[key] = (out[key] || 0) + (t[key] || 0);
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  if (!D) {
+    app.innerHTML = '<h1>No data yet</h1><p class="empty">Run <code>python3 scripts/planner.py widget</code> ' +
+      'from the repo folder (or finish <code>/planning-setup</code>), then reload this page.</p>';
+    return;
+  }
+
+  var today = iso(new Date());
+  var reminderIdx = 0;
+
+  function render() {
+    var tally = readTally(today);
+    var extra = unloggedTaps();
+    var h = "";
+    var generated = new Date(D.generatedAt);
+    var hoursOld = (Date.now() - generated.getTime()) / 36e5;
+
+    h += "<header><h1>" + esc(D.name ? D.name + "'s week" : "This week") + "</h1>" +
+         '<span class="sub">Week of ' + esc(fmtDate(D.weekOf)) + " · " + esc(D.daysLeft) + " days left</span></header>";
+    if (D.purpose) h += '<p class="purpose">' + esc(D.purpose) + "</p>";
+
+    (D.indicators || []).forEach(function (r) {
+      var taps = extra[r.key] || 0;
+      var shown = r.actual + taps;
+      var goal = r.goal || 0;
+      var pct = goal ? Math.min(100, r.actual / goal * 100) : 0;
+      var pctTaps = goal ? Math.min(100 - pct, taps / goal * 100) : 0;
+      var pacePct = goal && r.expectedByNow ? Math.min(100, r.expectedByNow / goal * 100) : null;
+      var pace = !goal ? "no goal" : shown >= goal ? "done" : shown + 1e-9 >= r.expectedByNow ? "on pace" : "behind";
+      var chipClass = { "done": "done", "on pace": "on", "behind": "behind" }[pace] || "none";
+      var t = tally[r.key] || 0;
+      var controls = r.kind === "habit"
+        ? '<button class="tap' + (t ? " on" : "") + '" data-k="' + esc(r.key) + '" data-habit="1" title="Did it today">✓</button>'
+        : '<button class="tap" data-k="' + esc(r.key) + '" data-d="-1" title="Undo">−</button>' +
+          '<button class="tap" data-k="' + esc(r.key) + '" data-d="1" title="Add one">+</button>';
+      h += '<div class="ind"><div class="row">' +
+           '<span class="name" title="' + esc(r.name) + '">' + esc(r.name) + "</span>" +
+           '<span class="chip ' + chipClass + '">' + esc(pace) + "</span>" +
+           '<span class="nums">' + esc(shown) + "<small>/" + esc(goal) + "</small></span>" +
+           '<span class="today">' + (t ? "+" + t + " today" : "") + "</span>" + controls + "</div>" +
+           '<div class="bar"><i style="width:' + pct + '%"></i>' +
+           (pctTaps ? '<b style="left:' + pct + "%;width:" + pctTaps + '%"></b>' : "") +
+           (pacePct !== null ? '<u style="left:' + pacePct + '%" title="where pace says you should be"></u>' : "") +
+           "</div></div>";
+    });
+
+    h += '<div class="exec"><span>Execution (blocks kept)</span><span class="nums">' +
+         (D.execution == null ? "–" : esc(D.execution) + "%") + "</span></div>";
+
+    if ((D.todayCommitments || []).length && D.asOf === today) {
+      h += "<h2>Today's commitments</h2><ul>" + D.todayCommitments.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+    }
+    if ((D.bigRocks || []).length) {
+      h += "<h2>Big rocks</h2><ul>" + D.bigRocks.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+    }
+    if (D.oneChange) h += "<h2>This week's one change</h2><div class=\"q\">" + esc(D.oneChange) + "</div>";
+    if (D.reflectionQuestion) h += "<h2>Reflect</h2><div class=\"q\">" + esc(D.reflectionQuestion) + "</div>";
+    if (D.personalGoal) h += "<h2>Personal goal</h2><div class=\"q\">" + esc(D.personalGoal) + "</div>";
+    if ((D.reminders || []).length) h += '<div class="reminder" id="rem">' + esc(D.reminders[reminderIdx % D.reminders.length]) + "</div>";
+
+    h += "<footer><span" + (hoursOld > 36 ? ' class="stale" title="Run daily planning to refresh"' : "") + ">Updated " +
+         esc(generated.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })) +
+         (hoursOld > 36 ? " (stale)" : "") + '</span><button id="copy">Copy today\'s tally</button></footer>';
+    app.innerHTML = h;
+  }
+
+  app.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "copy") return copyTally();
+    var k = b.getAttribute("data-k");
+    if (!k) return;
+    var t = readTally(today);
+    if (b.getAttribute("data-habit")) t[k] = t[k] ? 0 : 1;
+    else t[k] = Math.max(0, (t[k] || 0) + parseInt(b.getAttribute("data-d"), 10));
+    writeTally(today, t);
+    render();
+  });
+
+  function copyTally() {
+    var t = readTally(today), parts = [];
+    (D.indicators || []).forEach(function (r) { if (t[r.key]) parts.push(r.key + "=" + t[r.key]); });
+    var text = "Tally " + today + ": " + (parts.length ? parts.join(", ") : "nothing tapped");
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.className = "copy"; ta.value = text; document.body.appendChild(ta);
+      ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) toast("Copied. Paste it into tomorrow's daily planning."); else window.prompt("Copy this:", text);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { toast("Copied. Paste it into tomorrow's daily planning."); }, fallback);
+    } else fallback();
+  }
+
+  render();
+  // rotate reminders, and reload every 10 minutes to pick up fresh data.js (taps are kept)
+  setInterval(function () {
+    if (!(D.reminders || []).length) return;
+    reminderIdx++; var el = document.getElementById("rem");
+    if (el) el.textContent = D.reminders[reminderIdx % D.reminders.length];
+  }, 20000);
+  setInterval(function () { location.reload(); }, 10 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

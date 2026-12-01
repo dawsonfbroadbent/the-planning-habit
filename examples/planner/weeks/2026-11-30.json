@@ -1,0 +1,45 @@
+{
+  "weekOf": "2026-11-30",
+  "goals": {
+    "outreach": 10,
+    "convos": 2,
+    "portfolio": 1,
+    "workout": 4,
+    "family": 5
+  },
+  "bigRocks": [
+    "Send proposal to Riverside Bakery",
+    "Publish the Halcyon case study",
+    "Book 2 discovery calls"
+  ],
+  "oneChange": "Outreach block before opening Figma.",
+  "reflectionQuestion": "Did I give my best hours to my most important work yesterday?",
+  "personalGoal": "Call Grandma on Thursday",
+  "notes": "Sam has a late shift Thursday; kids' concert Friday 6pm.",
+  "review": {},
+  "days": {
+    "2026-11-30": {
+      "counts": {
+        "outreach": 3,
+        "convos": 0,
+        "workout": 1,
+        "family": 1
+      },
+      "blocksPlanned": 6,
+      "blocksKept": 5,
+      "lesson": "Outreach first worked. Logo tweak overran 40 min."
+    },
+    "2026-12-01": {
+      "counts": {
+        "outreach": 1,
+        "convos": 1,
+        "portfolio": 0,
+        "workout": 0,
+        "family": 1
+      },
+      "blocksPlanned": 6,
+      "blocksKept": 3,
+      "lesson": "Client call ran long; skipped the workout instead of shortening it."
+    }
+  }
+}
