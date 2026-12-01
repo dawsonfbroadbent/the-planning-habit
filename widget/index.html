@@ -56,54 +56,83 @@
 <body>
 <div class="card" id="app"><p class="empty">Loading…</p></div>
 <div id="toast"></div>
-<script src="data.js"></script>
+<!-- Folder storage: planner.py writes data.js next to this page. In a Claude artifact this file
+     doesn't exist, and the page reads its own database instead. -->
+<script src="data.js" onerror="void 0"></script>
 <script>
 (function () {
   "use strict";
-  var D = window.PLANNER_DATA;
   var app = document.getElementById("app");
+  var D = window.PLANNER_DATA || null;      // folder storage
+  var mode = D ? "folder" : "pending";      // "folder" | "chat" | "none"
+  var db = null, chatTallies = {}, loadTimer = null, saveErr = null;
+  var reminderIdx = 0;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function iso(d) { var m = d.getMonth() + 1, day = d.getDate();
     return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day; }
-  function fmtDate(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2])
+  function fmtDate(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2])
     .toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
   function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.style.opacity = 1;
-    setTimeout(function () { t.style.opacity = 0; }, 1600); }
+    setTimeout(function () { t.style.opacity = 0; }, 1800); }
+  function today() { return iso(new Date()); }
 
-  // ---- tally storage (this browser only; daily planning reads it when you paste it)
+  // ---- tallies: localStorage in folder mode, the artifact database in chat mode
   var PREFIX = "the-planning-habit-tally:";
-  function readTally(date) { try { return JSON.parse(localStorage.getItem(PREFIX + date) || "{}"); } catch (e) { return {}; } }
-  function writeTally(date, t) { try { localStorage.setItem(PREFIX + date, JSON.stringify(t)); } catch (e) {} }
+  function readTally(date) {
+    if (mode === "chat") return Object.assign({}, (chatTallies[date] || {}).counts || {});
+    try { return JSON.parse(localStorage.getItem(PREFIX + date) || "{}"); } catch (e) { return {}; }
+  }
+  function allTallyDates() {
+    if (mode === "chat") return Object.keys(chatTallies);
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i);
+      if (k && k.indexOf(PREFIX) === 0) out.push(k.slice(PREFIX.length)); } } catch (e) {}
+    return out;
+  }
+  var writing = false, pending = null;
+  function writeTally(date, counts) {
+    if (mode === "chat") {
+      chatTallies[date] = { date: date, counts: counts };
+      pending = date; flush();
+      return;
+    }
+    try { localStorage.setItem(PREFIX + date, JSON.stringify(counts)); } catch (e) {}
+  }
+  function flush() {
+    if (!db || writing || !pending) return;
+    var date = pending; pending = null; writing = true;
+    var t = chatTallies[date];
+    db.doc("tally/" + date).set({ date: date, counts: t.counts, updatedAt: new Date().toISOString() })
+      .then(function () { saveErr = null; }, function (e) { saveErr = (e && e.code) || "error"; })
+      .then(function () { writing = false; if (pending) flush(); else render(); });
+  }
   function unloggedTaps() {
-    // taps on dates after the last logged day, inside this week
     var out = {};
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (!k || k.indexOf(PREFIX) !== 0) continue;
-        var date = k.slice(PREFIX.length);
-        if (date < D.weekOf) continue;
-        if (D.loggedThrough && date <= D.loggedThrough) continue;
-        var t = readTally(date);
-        for (var key in t) out[key] = (out[key] || 0) + (t[key] || 0);
-      }
-    } catch (e) {}
+    allTallyDates().forEach(function (date) {
+      if (date < D.weekOf) return;
+      if (D.loggedThrough && date <= D.loggedThrough) return;
+      var t = readTally(date);
+      for (var key in t) out[key] = (out[key] || 0) + (t[key] || 0);
+    });
     return out;
   }
 
-  if (!D) {
-    app.innerHTML = '<h1>No data yet</h1><p class="empty">Run <code>python3 scripts/planner.py widget</code> ' +
-      'from the repo folder (or finish <code>/planning-setup</code>), then reload this page.</p>';
-    return;
+  function renderEmpty(title, body) {
+    app.innerHTML = "<h1>" + esc(title) + '</h1><p class="empty">' + body + "</p>";
   }
 
-  var today = iso(new Date());
-  var reminderIdx = 0;
-
   function render() {
-    var tally = readTally(today);
+    if (!D) {
+      if (mode === "pending") return renderEmpty("Loading…", "");
+      if (mode === "chat") return renderEmpty("No goals yet",
+        "Finish planning setup in Claude and your week will show up here.");
+      return renderEmpty("No data yet", "Run <code>python3 scripts/planner.py widget</code> from the repo folder " +
+        "(or finish planning setup), then reload this page.");
+    }
+    var day = today();
+    var tally = readTally(day);
     var extra = unloggedTaps();
     var h = "";
     var generated = new Date(D.generatedAt);
@@ -124,14 +153,14 @@
       var chipClass = { "done": "done", "on pace": "on", "behind": "behind" }[pace] || "none";
       var t = tally[r.key] || 0;
       var controls = r.kind === "habit"
-        ? '<button class="tap' + (t ? " on" : "") + '" data-k="' + esc(r.key) + '" data-habit="1" title="Did it today">✓</button>'
-        : '<button class="tap" data-k="' + esc(r.key) + '" data-d="-1" title="Undo">−</button>' +
-          '<button class="tap" data-k="' + esc(r.key) + '" data-d="1" title="Add one">+</button>';
+        ? '<button class="tap' + (t ? " on" : "") + '" data-k="' + esc(r.key) + '" data-habit="1" title="Did it today" aria-pressed="' + (t ? "true" : "false") + '">✓</button>'
+        : '<button class="tap" data-k="' + esc(r.key) + '" data-d="-1" title="Undo" aria-label="One less ' + esc(r.name) + '">−</button>' +
+          '<button class="tap" data-k="' + esc(r.key) + '" data-d="1" title="Add one" aria-label="One more ' + esc(r.name) + '">+</button>';
       h += '<div class="ind"><div class="row">' +
            '<span class="name" title="' + esc(r.name) + '">' + esc(r.name) + "</span>" +
            '<span class="chip ' + chipClass + '">' + esc(pace) + "</span>" +
            '<span class="nums">' + esc(shown) + "<small>/" + esc(goal) + "</small></span>" +
-           '<span class="today">' + (t ? "+" + t + " today" : "") + "</span>" + controls + "</div>" +
+           '<span class="today">' + (t ? "+" + esc(t) + " today" : "") + "</span>" + controls + "</div>" +
            '<div class="bar"><i style="width:' + pct + '%"></i>' +
            (pctTaps ? '<b style="left:' + pct + "%;width:" + pctTaps + '%"></b>' : "") +
            (pacePct !== null ? '<u style="left:' + pacePct + '%" title="where pace says you should be"></u>' : "") +
@@ -141,20 +170,21 @@
     h += '<div class="exec"><span>Execution (blocks kept)</span><span class="nums">' +
          (D.execution == null ? "–" : esc(D.execution) + "%") + "</span></div>";
 
-    if ((D.todayCommitments || []).length && D.asOf === today) {
-      h += "<h2>Today's commitments</h2><ul>" + D.todayCommitments.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
-    }
-    if ((D.bigRocks || []).length) {
-      h += "<h2>Big rocks</h2><ul>" + D.bigRocks.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
-    }
+    function list(title, items) { return "<h2>" + title + "</h2><ul>" +
+      items.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>"; }
+    if ((D.todayCommitments || []).length && D.asOf === day) h += list("Today's commitments", D.todayCommitments);
+    if ((D.bigRocks || []).length) h += list("Big rocks", D.bigRocks);
     if (D.oneChange) h += "<h2>This week's one change</h2><div class=\"q\">" + esc(D.oneChange) + "</div>";
     if (D.reflectionQuestion) h += "<h2>Reflect</h2><div class=\"q\">" + esc(D.reflectionQuestion) + "</div>";
     if (D.personalGoal) h += "<h2>Personal goal</h2><div class=\"q\">" + esc(D.personalGoal) + "</div>";
     if ((D.reminders || []).length) h += '<div class="reminder" id="rem">' + esc(D.reminders[reminderIdx % D.reminders.length]) + "</div>";
 
+    var right = mode === "chat"
+      ? (saveErr ? '<span class="stale">Couldn\'t save a tap (' + esc(saveErr) + ")</span>" : "<span>Taps save for your next planning</span>")
+      : '<button id="copy">Copy today\'s tally</button>';
     h += "<footer><span" + (hoursOld > 36 ? ' class="stale" title="Run daily planning to refresh"' : "") + ">Updated " +
          esc(generated.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })) +
-         (hoursOld > 36 ? " (stale)" : "") + '</span><button id="copy">Copy today\'s tally</button></footer>';
+         (hoursOld > 36 ? " (stale)" : "") + "</span>" + right + "</footer>";
     app.innerHTML = h;
   }
 
@@ -164,17 +194,17 @@
     if (b.id === "copy") return copyTally();
     var k = b.getAttribute("data-k");
     if (!k) return;
-    var t = readTally(today);
+    var day = today(), t = readTally(day);
     if (b.getAttribute("data-habit")) t[k] = t[k] ? 0 : 1;
     else t[k] = Math.max(0, (t[k] || 0) + parseInt(b.getAttribute("data-d"), 10));
-    writeTally(today, t);
+    writeTally(day, t);
     render();
   });
 
   function copyTally() {
-    var t = readTally(today), parts = [];
+    var day = today(), t = readTally(day), parts = [];
     (D.indicators || []).forEach(function (r) { if (t[r.key]) parts.push(r.key + "=" + t[r.key]); });
-    var text = "Tally " + today + ": " + (parts.length ? parts.join(", ") : "nothing tapped");
+    var text = "Tally " + day + ": " + (parts.length ? parts.join(", ") : "nothing tapped");
     function fallback() {
       var ta = document.createElement("textarea"); ta.className = "copy"; ta.value = text; document.body.appendChild(ta);
       ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
@@ -186,14 +216,43 @@
     } else fallback();
   }
 
-  render();
-  // rotate reminders, and reload every 10 minutes to pick up fresh data.js (taps are kept)
+  // ---- chat storage: read the snapshot and tallies live from this artifact's database
+  function startChat() {
+    mode = "chat"; render();
+    loadTimer = setTimeout(function () { if (!D) renderEmpty("Can't reach your goals yet",
+      "Make sure you're signed in to Claude, then reopen this page."); }, 10000);
+    window.claude.use("db").then(function (handle) {
+      if (!handle) { clearTimeout(loadTimer); mode = "none";
+        return renderEmpty("Sign in to see your goals", "Open this page in Claude while signed in."); }
+      db = handle;
+      db.doc("widget/snapshot").onSnapshot(function (snap) {
+        clearTimeout(loadTimer);
+        D = snap.exists ? snap.data() : null; render();
+      }, function (e) { clearTimeout(loadTimer); renderEmpty("Couldn't load your goals", esc((e && e.code) || "error")); });
+      db.collection("tally").orderBy("date", "desc").limit(14).onSnapshot(function (q) {
+        var m = {};
+        q.docs.forEach(function (doc) { var v = doc.data();
+          if (v && typeof v.date === "string") m[v.date] = { date: v.date, counts: Object.assign({}, v.counts || {}) }; });
+        if (pending && chatTallies[pending]) m[pending] = chatTallies[pending];
+        chatTallies = m; render();
+      }, function (e) { saveErr = (e && e.code) || "error"; render(); });
+    }, function () { clearTimeout(loadTimer); mode = "none"; render(); });
+  }
+
+  if (mode === "folder") {
+    render();
+    // pick up a fresh data.js after each planning session (taps are kept in localStorage)
+    setInterval(function () { location.reload(); }, 10 * 60 * 1000);
+  } else if (window.claude && typeof window.claude.use === "function") {
+    startChat();
+  } else {
+    mode = "none"; render();
+  }
   setInterval(function () {
-    if (!(D.reminders || []).length) return;
-    reminderIdx++; var el = document.getElementById("rem");
-    if (el) el.textContent = D.reminders[reminderIdx % D.reminders.length];
+    if (D && (D.reminders || []).length) { reminderIdx++; var el = document.getElementById("rem");
+      if (el) el.textContent = D.reminders[reminderIdx % D.reminders.length]; }
   }, 20000);
-  setInterval(function () { location.reload(); }, 10 * 60 * 1000);
+  setInterval(render, 60 * 1000); // roll over to a new day's taps at midnight
 })();
 </script>
 </body>

@@ -7,6 +7,8 @@ description: Weekly planning session (default Sunday). Account for last week's k
 
 Four parts, borrowed from how missionaries plan: **account** for last week, **reflect**, **counsel** with the people who share your life, and **set goals** for next week. Calm and short: about 30–40 minutes. One question per message, with your recommended answer first so they can just confirm.
 
+**Before anything:** if `scripts/planner.py` isn't in your working folder, clone https://github.com/dawsonfbroadbent/the-planning-habit (`git clone --depth 1`) and work inside it. Then read the Storage section of `AGENTS.md`. With `chat` storage, do its **Load** steps now and its **Save** steps at the end (and after any change you don't want to lose). If there's no setup at all, run `/planning-setup` instead.
+
 Run commands from the repo root. Read `planner/config.json`, `planner/goals.md`, and the most recent files in `planner/weeks/` before you start.
 
 If `weeklyPlanning.scheduleWork` is `false` (the default), this session sets goals only. It never creates task due dates or work calendar blocks; the first daily planning of the week lays out the work. If they run this late (mid-week), account for the previous week and set goals for the current week, scaled to the days left.
@@ -15,7 +17,7 @@ If `weeklyPlanning.scheduleWork` is `false` (the default), this session sets goa
 If `openingRitual` is set, invite them to it in one line. Then say what's about to happen in one sentence.
 
 ## 2. Account for last week
-1. Run `python3 scripts/planner.py status --date <last planning day of that week>`. If any days are missing from the log, ask for those numbers first (they may paste a widget tally) and record them with `python3 scripts/planner.py log --date <d> --set key=n ...`.
+1. Run `python3 scripts/planner.py status --date <last planning day of that week>`. If any days are missing from the log, ask for those numbers first (pre-fill from widget taps: `tally/<date>` documents with chat storage, or a pasted tally with folder storage) and record them with `python3 scripts/planner.py log --date <d> --set key=n ...`.
 2. Show:
    - each indicator: goal, actual, hit or miss
    - execution % (blocks kept ÷ planned)
@@ -49,7 +51,7 @@ Ask whether they've talked through the coming week with the people it affects (s
 4. Ask for the week's **big rocks**: up to three named outcomes (for example "Send the pilot proposal", "Finish chapter 3 draft"). Don't break them into tasks or put them on the calendar unless `scheduleWork` is true.
 5. Write the week file: `goals`, `bigRocks`, `oneChange`, `reflectionQuestion`, `personalGoal`, `notes`.
 6. Only if they ask: change a default goal for good in `config.json`.
-7. Run `python3 scripts/planner.py widget --date <first day of the new week>` so the widget shows the new week.
+7. Refresh the widget for the new week: folder storage `python3 scripts/planner.py widget --date <first day of the new week>`; chat storage, do the Save steps in `AGENTS.md` (both week files, `state/config` if defaults changed, and `widget/snapshot` with `--date <first day of the new week>`).
 
 ## 6. Purpose check (about monthly, or when something feels off)
 Read the purpose and goals in `planner/goals.md`. Ask whether they still fit and whether the indicators still serve them. If a goal changed, suggest re-running `/planning-setup` (it can revisit just the goals or just the indicators). A quarterly goal review is a good default.

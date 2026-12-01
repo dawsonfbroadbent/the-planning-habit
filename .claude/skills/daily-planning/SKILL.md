@@ -9,6 +9,8 @@ The goal is a day the person will actually keep, aimed at their weekly key indic
 
 Be direct and realistic, not cheerleading. Push back when the plan drifts from the indicators. One compact message at a time, with your best guesses pre-filled so they only confirm or correct.
 
+**Before anything:** if `scripts/planner.py` isn't in your working folder, clone https://github.com/dawsonfbroadbent/the-planning-habit (`git clone --depth 1`) and work inside it. Then read the Storage section of `AGENTS.md`. With `chat` storage, do its **Load** steps now and its **Save** steps at the end (and after any change you don't want to lose). If there's no setup at all, run `/planning-setup` instead.
+
 Run commands from the repo root. Read `planner/config.json` first; it says which tools to use and what the person cares about.
 
 ## Hard rules
@@ -22,7 +24,7 @@ Get the current date and time in the configured `timezone` and plan from now. If
 
 ## 2. Account for yesterday (5 min)
 "Yesterday" means the last planning day (on the first day of the week, the last planning day of the previous week, if it wasn't logged).
-1. Gather: yesterday's planning blocks (calendar events whose description starts with `the-planning-habit block`, or `planner/plans/<yesterday>.json`), tasks completed or still open from yesterday, and any **widget tally** they paste (the widget's "Copy today's tally" button gives a line like `Tally 2026-03-04: outreach=3, workout=1`).
+1. Gather: yesterday's planning blocks (calendar events whose description starts with `the-planning-habit block`, or `planner/plans/<yesterday>.json`), tasks completed or still open from yesterday, and the widget's taps: with chat storage, yesterday's `tally/<date>` document; with folder storage, any tally they paste (the widget's "Copy today's tally" button gives a line like `Tally 2026-03-04: outreach=3, workout=1`).
 2. Send one message with a pre-filled table: each block marked kept, partial, or missed (your guess), and your guessed count for each indicator. If this week has a `reflectionQuestion` (or the config has `reflectionQuestions`), ask it in the same message. Reflection answers aren't scored.
 3. When they confirm, record it:
    `python3 scripts/planner.py log --date <yesterday> --kept <n> --set key=n key=n ... --lesson "<one line: what worked, what overran and why>"`
@@ -75,9 +77,9 @@ Ask: **Approve** or **Edit**. Revise until they approve the plan as last shown.
    Use `"kind": "fixed"` for events already on the calendar (they aren't written again) and `"kind": "work"` for new blocks.
 2. **Calendar, connector mode:** create one event per new block (skip events that already exist). Title: `<blockMarker> <title>`. Description, first line exactly `the-planning-habit block`, then `Done = …`, `KPI: …`, `Backup: …`, and the task link. Reminder: popup at start time. If `calendar.labels` maps the block's area to a color, set it.
    **Mid-day re-plan:** update today's existing marked events instead of creating duplicates. Ask before deleting any.
-3. **Calendar, ics mode:** run `python3 scripts/planner.py ics --date <today>` and tell them to open `planner/out/<today>.ics` to import it. (Only include `work` blocks in the import; fixed ones already exist.)
+3. **Calendar, ics mode:** run `python3 scripts/planner.py ics --date <today>` and tell them to open `planner/out/<today>.ics` to import it (with chat storage, send them the file). (Only include `work` blocks in the import; fixed ones already exist.)
 4. **Tasks:** set today's start dates, add missing estimates, create approved new tasks with the right indicator tag.
-5. **Log and widget:** `python3 scripts/planner.py log --date <today> --planned <number of work blocks>`, then `python3 scripts/planner.py widget`.
+5. **Log and widget:** `python3 scripts/planner.py log --date <today> --planned <number of work blocks>`, then refresh the widget: folder storage `python3 scripts/planner.py widget`; chat storage, do the Save steps in `AGENTS.md` (week, today's plan, and `widget/snapshot`).
 
 ## 9. Close (1 min)
 Restate the three commitments. If `closingRitual` is set, invite them to it in one line. End with what was created: number of calendar events, tasks touched, and that the log and widget are updated. Remind them they can tap counts on the widget during the day.

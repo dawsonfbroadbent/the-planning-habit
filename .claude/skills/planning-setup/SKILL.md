@@ -30,9 +30,30 @@ Run commands from the repo root.
 
 ## Start
 
-- If `planner/config.json` exists, this is a **review**. Ask what they want to revisit (goals, indicators, schedule, or tools) and do only those parts.
-- If `planner/goals.md` exists but there's no config, they paused after Part 1. Continue at Part 2.
-- Otherwise run `python3 scripts/planner.py init`. Then send one welcome message: what they'll walk away with (the three items above), that it takes about 90 minutes and can be paused, that you'll push on vague answers because vague goals don't get done, and the first question.
+**Get your bearings.** If `scripts/planner.py` isn't in your working folder, clone the repo (`git clone --depth 1 https://github.com/dawsonfbroadbent/the-planning-habit`) and work inside it. Read the Storage section of `AGENTS.md`.
+
+**Already set up?**
+- If there's a `planner/config.json` here, or (in a Claude chat) an artifact titled "The Planning Habit", this is a **review**. Load the data (chat storage: the Load steps in `AGENTS.md`), ask what they want to revisit (goals, indicators, schedule, tools, or storage), and do only those parts.
+- If goals exist but there's no config, they paused after Part 1. Load and continue at Part 2.
+
+**New setup.** Send one welcome message: what they'll walk away with (the three items above), that it takes about 90 minutes and can be paused, and that you'll push on vague answers because vague goals don't get done. Then ask the first question:
+
+> Where should your plans live?
+> 1. **In Claude chat** (recommended if you use the Claude app): nothing to install. Your goals, numbers and widget live in a private Claude artifact, so any new chat, on any device, picks up where you left off.
+> 2. **In a folder on your computer**: plain files you own, for Claude Code, the Claude desktop app with a folder added, or any other AI agent.
+
+Pre-select the one that fits where you're running: a Claude chat with an artifact tool → 1; Claude Code or an agent working in a folder on their computer → 2. Then set it up:
+
+- **Folder:** run `python3 scripts/planner.py init`. Set `"storage": "folder"` when you write the config.
+- **Chat:** run `python3 scripts/planner.py init` (a scratch copy for this session), then create their home artifact:
+  1. Publish `widget/index.html` as a new private artifact titled exactly **The Planning Habit**.
+  2. Give it a private database: declare the capabilities `{"db": {"rules": [{"path": "", "read": "admin", "write": "admin"}]}, "user": {}}`. (With the claude-artifacts tools: `publish_files`, then `declare_capabilities`.)
+  3. Write `state/config` with `{"config": {"storage": "chat"}, "goals": "", "tasks": ""}` so progress has somewhere to go.
+  4. Tell them in one line: this artifact is their goals widget and where their plans are saved. It fills in at the end of setup.
+
+  If you can't create artifacts here, say so and use folder storage instead.
+
+**Saving progress.** "Save" below means: write the file in `planner/`, and with chat storage also `set` it in the artifact's database (Save steps in `AGENTS.md`).
 
 ## Part 1: Goals (about 45 minutes)
 
@@ -63,7 +84,7 @@ Run commands from the repo root.
 - Add up the weekly hours. Ask their real capacity outside fixed commitments. If it doesn't fit, cut or slow a goal now, and show the numbers.
 - Ask for **non-negotiables**: things the plan must never trade away (a day of rest, family dinner, sleep, date night).
 
-Write `planner/goals.md` (format in `templates/goals.template.md`), show a short summary, and ask: "Read these out loud. Do they feel like yours?" Fix what doesn't. **Save, then offer a break.**
+Save `planner/goals.md` (format in `templates/goals.template.md`), show a short summary, and ask: "Read these out loud. Do they feel like yours?" Fix what doesn't. **Save, then offer a break.**
 
 ## Part 2: Key indicators (about 20 minutes)
 
@@ -99,16 +120,20 @@ Check which tools you actually have:
 
 ## Part 4: Finish (about 10 minutes)
 
-1. Write `planner/config.json` (every field is in `templates/config.template.json`). Show the indicators table (name, counts when, weekly goal, serves) for a final OK.
+1. Save `planner/config.json` (every field is in `templates/config.template.json`; keep `storage`). Show the indicators table (name, counts when, weekly goal, serves) for a final OK.
 2. Run `python3 scripts/planner.py validate` and fix anything it reports.
 3. Run `python3 scripts/planner.py new-week`. If it's mid-week, ask whether to scale this week's goals to the days left.
 4. Ask for this week's **big rocks**: up to three named outcomes. Save them to the week file.
-5. Run `python3 scripts/planner.py widget` and have them open `widget/index.html` (the README explains keeping it on screen).
-6. Ask before adding the planning sessions to their calendar. Connector mode: two recurring events, "Weekly planning" and "Daily planning", with a reminder at start and a description saying to open this folder in their AI and run `/weekly-planning` or `/daily-planning`. ICS mode: run `python3 scripts/planner.py sessions-ics` and have them open `planner/out/planning-sessions.ics`.
-7. Close with: their purpose, goals in one line each, indicators with weekly goals, and when their first daily planning is. Suggest sharing the goals with the person they'll report to, and revisiting them each quarter with `/planning-setup`. If it's still morning, offer to run `/daily-planning` now.
+5. Turn on the widget.
+   - **Folder:** run `python3 scripts/planner.py widget` and have them open `widget/index.html` (the README explains keeping it on screen).
+   - **Chat:** save everything (`state/config`, the week, and `widget/snapshot`, per the Save steps in `AGENTS.md`). Then have them open the artifact: their week is there, and tapping **+** saves straight to their next planning session. They can keep it open beside their work or install it as a desktop app if Claude offers that.
+6. Ask before adding the planning sessions to their calendar. Connector mode: two recurring events, "Weekly planning" and "Daily planning", with a reminder at start and a description saying how to start them (folder: open this folder in their AI and say "daily planning"; chat: open a new Claude chat and say "daily planning"). ICS mode: run `python3 scripts/planner.py sessions-ics` and have them open `planner/out/planning-sessions.ics` (with chat storage, send them the file).
+7. **Chat storage only: make the sessions easy to start in a new chat.** If you can save skills to their Claude account (for example a propose-skills tool), offer to save `daily-planning`, `weekly-planning`, and `planning-setup` from `.claude/skills/` so "daily planning" just works in any chat. If you can't, tell them to start each session with: "Daily planning with https://github.com/dawsonfbroadbent/the-planning-habit".
+8. Close with: their purpose, goals in one line each, indicators with weekly goals, and when their first daily planning is. Suggest sharing the goals with the person they'll report to, and revisiting them each quarter with `/planning-setup`. If it's still morning, offer to run `/daily-planning` now.
 
 ## Don'ts
 - More than one question per message.
 - More than five goals or ten indicators.
 - Choosing goals, indicators, or numbers for them.
 - Creating calendar events without a clear yes, or editing task lists they said are automated.
+- Ending a chat-storage session with unsaved changes.
