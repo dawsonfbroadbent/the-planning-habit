@@ -28,7 +28,7 @@
   .nums { font-variant-numeric: tabular-nums; font-weight: 600; }
   .nums small { color: var(--muted); font-weight: 400; }
   .chip { font-size: 10.5px; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
-  .chip.done, .chip.on { color: var(--good); } .chip.behind { color: var(--warn); } .chip.none { color: var(--muted); }
+  .chip.done, .chip.on { color: var(--good); } .chip.close { color: var(--accent); } .chip.behind { color: var(--warn); } .chip.none { color: var(--muted); }
   .bar { height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; margin-top: 6px; position: relative; }
   .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
   .bar b { position: absolute; top: 0; height: 100%; background: var(--accent); opacity: .4; }
@@ -149,9 +149,13 @@
       var pct = goal ? Math.min(100, r.actual / goal * 100) : 0;
       var pctTaps = goal ? Math.min(100 - pct, taps / goal * 100) : 0;
       var pacePct = goal && r.expectedByNow ? Math.min(100, r.expectedByNow / goal * 100) : null;
-      var pace = !goal ? "no goal" : shown >= goal ? "done" : shown + 1e-9 >= r.expectedByNow ? "on pace" : "behind";
-      var chipClass = { "done": "done", "on pace": "on", "behind": "behind" }[pace] || "none";
+      var eod = r.expectedByEndOfToday == null ? r.expectedByNow : r.expectedByEndOfToday;
+      var pace = !goal ? "no goal" : shown >= goal ? "done" : shown + 1e-9 >= eod ? "on pace"
+               : shown + 1e-9 >= r.expectedByNow ? "close" : "behind";
+      var chipClass = { "done": "done", "on pace": "on", "close": "close", "behind": "behind" }[pace] || "none";
       var t = tally[r.key] || 0;
+      var target = D.asOf === day && r.targetToday != null && r.kind !== "habit" ? r.targetToday : null;
+      var todayLabel = target != null ? esc(t) + "/" + esc(target) + " today" : t ? "+" + esc(t) + " today" : "";
       var controls = r.kind === "habit"
         ? '<button class="tap' + (t ? " on" : "") + '" data-k="' + esc(r.key) + '" data-habit="1" title="Did it today" aria-pressed="' + (t ? "true" : "false") + '">✓</button>'
         : '<button class="tap" data-k="' + esc(r.key) + '" data-d="-1" title="Undo" aria-label="One less ' + esc(r.name) + '">−</button>' +
@@ -160,7 +164,7 @@
            '<span class="name" title="' + esc(r.name) + '">' + esc(r.name) + "</span>" +
            '<span class="chip ' + chipClass + '">' + esc(pace) + "</span>" +
            '<span class="nums">' + esc(shown) + "<small>/" + esc(goal) + "</small></span>" +
-           '<span class="today">' + (t ? "+" + esc(t) + " today" : "") + "</span>" + controls + "</div>" +
+           '<span class="today"' + (target != null ? ' title="today\'s target"' : "") + ">" + todayLabel + "</span>" + controls + "</div>" +
            '<div class="bar"><i style="width:' + pct + '%"></i>' +
            (pctTaps ? '<b style="left:' + pct + "%;width:" + pctTaps + '%"></b>' : "") +
            (pacePct !== null ? '<u style="left:' + pacePct + '%" title="where pace says you should be"></u>' : "") +

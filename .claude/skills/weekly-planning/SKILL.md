@@ -17,7 +17,7 @@ If `weeklyPlanning.scheduleWork` is `false` (the default), this session sets goa
 If `openingRitual` is set, invite them to it in one line. Then say what's about to happen in one sentence.
 
 ## 2. Account for last week
-1. Run `python3 scripts/planner.py status --date <last planning day of that week>`. If any days are missing from the log, ask for those numbers first (pre-fill from widget taps: `tally/<date>` documents with chat storage, or a pasted tally with folder storage) and record them with `python3 scripts/planner.py log --date <d> --set key=n ...`.
+1. Run `python3 scripts/planner.py status --date <last planning day of that week>`. If any days are missing from the log, ask for those numbers first. Pre-fill them from widget taps exactly as recorded (`tally/<date>` documents with chat storage, or a pasted tally with folder storage), show `—` where there's nothing, and never guess. Record what they confirm with `python3 scripts/planner.py log --date <d> --set key=n ...`. Show the script's numbers as printed; don't do the math yourself.
 2. Show:
    - each indicator: goal, actual, hit or miss
    - execution % (blocks kept ÷ planned)

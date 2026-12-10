@@ -8,7 +8,7 @@ formats stay consistent no matter which AI agent is driving.
   python3 scripts/planner.py validate        check planner/config.json
   python3 scripts/planner.py new-week        start a week file with default goals
   python3 scripts/planner.py status          KPI table with pace (add --json)
-  python3 scripts/planner.py log ...         record a day's numbers
+  python3 scripts/planner.py log ...         record a day's numbers and targets
   python3 scripts/planner.py widget          refresh widget/data.js
   python3 scripts/planner.py ics --date D    turn planner/plans/D.json into an .ics file
   python3 scripts/planner.py sessions-ics    recurring weekly/daily planning sessions (.ics)
@@ -136,7 +136,9 @@ def compute(cfg: dict, week: dict, on: date) -> dict:
     total_days = len(pdays) or 1
     elapsed = sum(1 for d in pdays if d < on)          # days already finished
     left = [d for d in pdays if d >= on]                # days still to play, today included
+    through_today = elapsed + (1 if on in pdays else 0)
     days = week.get("days", {})
+    today_targets = (days.get(on.isoformat(), {}) or {}).get("targets", {}) or {}
 
     rows = []
     for ind in indicators(cfg):
@@ -144,20 +146,24 @@ def compute(cfg: dict, week: dict, on: date) -> dict:
         goal = week.get("goals", {}).get(key, ind.get("defaultGoal", 0)) or 0
         actual = sum((v.get("counts", {}) or {}).get(key, 0) or 0 for v in days.values())
         remaining = max(goal - actual, 0)
-        expected = goal * elapsed / total_days
+        expected = goal * elapsed / total_days               # pace through yesterday
+        expected_eod = goal * through_today / total_days     # pace through the end of today
         if goal == 0:
             pace = "no goal"
         elif actual >= goal:
             pace = "done"
-        elif actual + 1e-9 >= expected:
+        elif actual + 1e-9 >= expected_eod:
             pace = "on pace"
+        elif actual + 1e-9 >= expected:
+            pace = "close"       # on pace through yesterday; needs today's share
         else:
-            pace = "behind"
+            pace = "behind"      # below where yesterday's pace says it should be
         ref_today = math.ceil(remaining / len(left)) if left and remaining else 0
         rows.append({
             "key": key, "name": ind.get("name", key), "kind": ind.get("kind", "count"),
             "goal": goal, "actual": actual, "remaining": remaining,
-            "expectedByNow": round(expected, 1), "pace": pace, "referenceToday": ref_today,
+            "expectedByNow": round(expected, 1), "expectedByEndOfToday": round(expected_eod, 1),
+            "pace": pace, "referenceToday": ref_today, "targetToday": today_targets.get(key),
             "servesGoal": ind.get("servesGoal", ""),
         })
 
@@ -292,15 +298,17 @@ def cmd_status(ctx: Ctx, args) -> None:
         return
     print(f"Week of {s['weekOf']}  (as of {s['asOf']}: {s['daysElapsed']} days done, {s['daysLeft']} left)")
     w = max([len(r["name"]) for r in s["indicators"]] + [9])
-    print(f"{'Indicator':<{w}}  goal  actual  left  pace      ref today")
+    print(f"{'Indicator':<{w}}  goal  actual  left  pace      ref today  target")
     for r in s["indicators"]:
-        print(f"{r['name']:<{w}}  {r['goal']:>4}  {r['actual']:>6}  {r['remaining']:>4}  {r['pace']:<8}  {r['referenceToday']:>9}")
+        tgt = "-" if r["targetToday"] is None else r["targetToday"]
+        print(f"{r['name']:<{w}}  {r['goal']:>4}  {r['actual']:>6}  {r['remaining']:>4}  {r['pace']:<8}  {r['referenceToday']:>9}  {tgt:>6}")
     ex = f"{s['execution']}% ({s['blocksKept']}/{s['blocksPlanned']} blocks kept)" if s["execution"] is not None else "no blocks logged yet"
     print(f"Execution: {ex}")
     if s["bigRocks"]:
         print("Big rocks: " + " | ".join(s["bigRocks"]))
     if s["oneChange"]:
         print(f"This week's one change: {s['oneChange']}")
+    print("(pace: behind = below yesterday's pace; close = needs today's share; on pace = already there for today.)")
     print("(ref today = remaining / days left. A reference, not an assignment: the person sets today's target.)")
 
 
@@ -344,6 +352,9 @@ def cmd_log(ctx: Ctx, args) -> None:
         counts[k] = v
     for k, v in _parse_pairs(args.add, keys, kinds).items():
         counts[k] = (1 if (counts.get(k, 0) or v) else 0) if kinds[k] == "habit" else counts.get(k, 0) + v
+    targets = _parse_pairs(args.target, keys, kinds)
+    if targets:
+        day.setdefault("targets", {}).update(targets)
     if args.planned is not None:
         day["blocksPlanned"] = args.planned
     if args.kept is not None:
@@ -535,6 +546,7 @@ def main() -> None:
     p.add_argument("--date")
     p.add_argument("--set", nargs="*", metavar="KEY=N", help="set a day's count (habits: true/false)")
     p.add_argument("--add", nargs="*", metavar="KEY=N", help="add to a day's count")
+    p.add_argument("--target", nargs="*", metavar="KEY=N", help="the day's target the person set")
     p.add_argument("--planned", type=int, help="blocks planned that day")
     p.add_argument("--kept", type=int, help="blocks kept that day")
     p.add_argument("--lesson")
