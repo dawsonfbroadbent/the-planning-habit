@@ -43,7 +43,7 @@ For people who plan in Claude chats (web, desktop, or phone). Each new chat star
 2. Find the artifact: list the person's artifacts and pick the one titled "The Planning Habit". Keep its slug for this session.
 3. Read `state/config` and write its parts to `planner/config.json`, `planner/goals.md`, and `planner/tasks.md`.
 4. List `weeks` and write the newest two to `planner/weeks/`. Get `plans/<yesterday>` and `plans/<today>` if they exist and write them to `planner/plans/`.
-5. List `tally` (newest 14). These are the person's own taps from the widget; treat them as the pre-filled numbers when accounting for a day (still confirm).
+5. List `tally` (newest 14). These are the person's own taps from the widget; pre-fill them exactly as recorded when accounting for a day, and have the person confirm or correct them.
 
 From here, run the session exactly as in folder storage, with the files in `planner/` and `python3 scripts/planner.py`.
 
@@ -56,7 +56,7 @@ From here, run the session exactly as in folder storage, with the files in `plan
 
 - `planner/goals.md`: purpose, goals, non-negotiables
 - `planner/config.json`: storage, indicators, routine, tools, reminders
-- `planner/weeks/<week-start>.json`: each week's goals, big rocks, and daily log
+- `planner/weeks/<week-start>.json`: each week's goals, big rocks, and daily log (counts, targets, blocks planned and kept, lesson)
 - `planner/plans/<date>.json`: each approved daily plan
 - `planner/tasks.md`: tasks, when no task manager is connected
 - `widget/data.js`: folder storage only; generated for the widget, never edit by hand
@@ -70,4 +70,5 @@ Use `python3 scripts/planner.py` (run from the repo root; `--help` lists command
 - Honest and kind. No hype, no shaming.
 - Respect `nonNegotiables`. Never plan over them without saying so first.
 - Ask before creating calendar events or tasks, and before deleting anything. Only change calendar events this system created (description starts with `the-planning-habit block`).
-- Never invent logged numbers.
+- Never invent numbers. Counts come from the person's taps or their own words, copied exactly; a missing number is shown as `—` and asked about, never guessed. Totals, pace and targets come from `planner.py`, not your own arithmetic.
+- The calendar is the record of the day. The person keeps it matching what they did, so read kept and missed blocks from it instead of asking about each one.

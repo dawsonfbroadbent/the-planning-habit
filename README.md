@@ -40,6 +40,8 @@ Want your own copy to customize? Click **Use this template**, then use your copy
 
 During the day, tap **+** on the widget when you do something you track. In chat, taps save automatically for your next planning session. With a folder, click **Copy today's tally** at night and paste it into the next morning's planning.
 
+Keep your calendar honest too: if a block moves or runs short, change it to match, and delete any block you skip. The next morning's planning reads your calendar to see what you kept, so you don't have to report it block by block.
+
 ## What you need
 
 - **Claude chat:** Claude with artifacts and code execution available (setup will tell you if something's missing).
@@ -50,7 +52,7 @@ During the day, tap **+** on the widget when you do something you track. In chat
 ## Why it works
 
 - **Track what you control.** You can't "land a client" today. You can send four good messages. Hit the inputs and the outcomes follow.
-- **Honest accounting, no guilt.** Each morning you report on yesterday. Misses get named, then you adjust.
+- **Honest accounting, no guilt.** Each morning you report on yesterday from your own record (your taps and your calendar), not from the AI's guesses. Misses get named, then you adjust.
 - **Every block has a finish line.** "Done = 4 messages sent." Fuzzy blocks eat afternoons.
 - **Decisions you can undo get one block.** Then you go with the best option so far.
 - **Rest stays rest.** Your non-negotiables (a day off, family dinner, date night) are treated as fixed.
